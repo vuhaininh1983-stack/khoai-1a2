@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Cộng Trừ Trong Phạm Vi 10 - Toán Lớp 1</title>
+    <!-- Tải Tailwind CSS để xây dựng bố cục linh hoạt, thân thiện cho trẻ nhỏ -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font chữ tròn trịa, dễ đọc chuẩn sách giáo khoa tiểu học -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng nút bấm nổi 3D sinh động cho bé 6 tuổi */
+        .btn-3d {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18), 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Hiệu ứng rung nhẹ cho khuôn mặt mếu khóc */
+        @keyframes sadShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            15% { transform: translateX(-10px) rotate(-4deg); }
+            30% { transform: translateX(10px) rotate(4deg); }
+            45% { transform: translateX(-8px) rotate(-3deg); }
+            60% { transform: translateX(8px) rotate(3deg); }
+            75% { transform: translateX(-5px) rotate(-1deg); }
+            90% { transform: translateX(5px) rotate(1deg); }
+        }
+
+        .animate-sad-face {
+            animation: sadShake 0.75s ease-in-out infinite;
+        }
+
+        /* Hiệu ứng giọt nước mắt rơi lã chã */
+        @keyframes tearDropLeft {
+            0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+            25% { opacity: 1; transform: translate(-4px, 12px) scale(1); }
+            100% { transform: translate(-14px, 82px) scale(0.85); opacity: 0; }
+        }
+        @keyframes tearDropRight {
+            0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+            25% { opacity: 1; transform: translate(4px, 12px) scale(1); }
+            100% { transform: translate(14px, 82px) scale(0.85); opacity: 0; }
+        }
+
+        .tear-left {
+            animation: tearDropLeft 1.0s ease-in infinite;
+        }
+        .tear-right {
+            animation: tearDropRight 1.0s ease-in infinite 0.3s;
+        }
+
+        /* Tùy chỉnh thanh cuộn ngang mượt cho bảng treo tường trên màn hình nhỏ */
+        .board-scroll::-webkit-scrollbar {
+            height: 10px;
+        }
+        .board-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 10px;
+        }
+        .board-scroll::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 10px;
+        }
+
+        /* Lớp phủ hiệu ứng Canvas không chặn thao tác khi ẩn */
+        #effectCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Canvas toàn màn hình vẽ bông hoa hồng nhung 3D không viền và cánh hoa tung bay -->
+    <canvas id="effectCanvas"></canvas>
+
+    <!-- Lớp phủ khuôn mặt mếu khóc khi trả lời SAI (hiển thị đúng 3 giây) -->
+    <div id="sadOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-slate-900/45 backdrop-blur-xs pointer-events-none transition-opacity duration-200">
+        <div class="animate-sad-face flex flex-col items-center">
+            <!-- Khuôn mặt mếu khóc vector mềm mại, sinh động -->
+            <svg width="260" height="260" viewBox="0 0 240 240" class="drop-shadow-2xl">
+                <defs>
+                    <radialGradient id="faceGrad" cx="40%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="65%" stop-color="#facc15"/>
+                        <stop offset="100%" stop-color="#eab308"/>
+                    </radialGradient>
+                    <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#fb7185" stop-opacity="0.7"/>
+                        <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="tearGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#7dd3fc"/>
+                        <stop offset="100%" stop-color="#0284c7"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Khuôn mặt tròn -->
+                <circle cx="120" cy="120" r="102" fill="url(#faceGrad)" />
+                <!-- Má hồng -->
+                <ellipse cx="62" cy="135" rx="22" ry="14" fill="url(#cheekGrad)" />
+                <ellipse cx="178" cy="135" rx="22" ry="14" fill="url(#cheekGrad)" />
+
+                <!-- Lông mày nhíu xệ xuống biểu cảm mếu -->
+                <path d="M 55 86 Q 75 74 95 88" stroke="#713f12" stroke-width="7" stroke-linecap="round" fill="none"/>
+                <path d="M 185 86 Q 165 74 145 88" stroke="#713f12" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+                <!-- Đôi mắt rưng rưng -->
+                <ellipse cx="80" cy="108" rx="15" ry="17" fill="#422006"/>
+                <circle cx="75" cy="102" r="5.5" fill="#ffffff"/>
+                <circle cx="85" cy="113" r="2.5" fill="#ffffff"/>
+                <!-- Bọng nước mắt dưới mi -->
+                <path d="M 64 118 Q 80 127 96 118" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" fill="none"/>
+
+                <ellipse cx="160" cy="108" rx="15" ry="17" fill="#422006"/>
+                <circle cx="155" cy="102" r="5.5" fill="#ffffff"/>
+                <circle cx="165" cy="113" r="2.5" fill="#ffffff"/>
+                <path d="M 144 118 Q 160 127 176 118" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" fill="none"/>
+
+                <!-- Giọt nước mắt chảy xuống lã chã -->
+                <path class="tear-left" d="M 72 122 C 72 122, 60 142, 72 148 C 84 142, 72 122, 72 122 Z" fill="url(#tearGrad)"/>
+                <path class="tear-right" d="M 168 122 C 168 122, 156 142, 168 148 C 180 142, 168 122, 168 122 Z" fill="url(#tearGrad)"/>
+
+                <!-- Miệng mếu máo run rẩy -->
+                <path d="M 80 174 Q 120 138 160 174" stroke="#713f12" stroke-width="8" stroke-linecap="round" fill="none"/>
+                <path d="M 96 164 Q 120 152 144 164" stroke="#f87171" stroke-width="5" stroke-linecap="round" fill="none"/>
+            </svg>
+            <div class="mt-2 bg-rose-600 text-white px-7 py-3 rounded-full text-2xl md:text-3xl font-black shadow-xl tracking-wide">
+                Ôi! Chưa đúng rồi, bé thử lại nhé!
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh tiêu đề & Điều khiển trên cùng -->
+    <header class="w-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 text-white shadow-lg px-3 py-3 md:px-6">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Tên bài học -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-yellow-300 text-blue-700 flex items-center justify-center text-3xl font-black shadow-md">
+                    10
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-tight drop-shadow">
+                        BẢNG CỘNG TRỪ TRONG PHẠM VI 10
+                    </h1>
+                    <p class="text-xs sm:text-sm text-sky-100 font-bold">Toán Lớp 1 • Học nhanh - Nhớ lâu - Chơi thật vui</p>
+                </div>
+            </div>
+
+            <!-- Thanh điểm ngôi sao & Nhạc nền -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Đếm số ngôi sao -->
+                <div class="flex items-center gap-2 bg-white/20 backdrop-blur-xs px-4 py-2 rounded-2xl border border-white/30" title="Số sao thưởng của bé">
+                    <span class="text-2xl md:text-3xl">⭐</span>
+                    <span id="starCount" class="text-2xl md:text-3xl font-black text-yellow-200">0</span>
+                </div>
+
+                <!-- Số câu làm đúng liên tiếp -->
+                <div class="flex items-center gap-1.5 bg-white/20 backdrop-blur-xs px-3.5 py-2 rounded-2xl border border-white/30" title="Chuỗi trả lời đúng liên tiếp">
+                    <span class="text-xl md:text-2xl">🔥</span>
+                    <span id="streakCount" class="text-xl md:text-2xl font-black text-amber-200">0</span>
+                </div>
+
+                <!-- Nút bật/tắt nhạc nền nhẹ -->
+                <button id="bgmToggleBtn" onclick="toggleBackgroundMusic()" class="btn-3d bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold px-3.5 py-2.5 rounded-2xl text-sm md:text-base flex items-center gap-1.5 cursor-pointer" title="Bật/Tắt nhạc nền vui tươi">
+                    <span id="bgmIcon" class="text-xl">🎵</span>
+                    <span class="hidden sm:inline" id="bgmText">Nhạc: Tắt</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Thanh chuyển đổi 4 chế độ học tập & luyện tập rõ ràng -->
+    <nav class="max-w-6xl w-full mx-auto px-3 pt-4 pb-2">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <button id="tabAddBtn" onclick="switchMode('add')" class="btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-gradient-to-b from-amber-300 to-amber-400 text-amber-950 ring-4 ring-white cursor-pointer">
+                <span class="text-xl sm:text-2xl">➕</span>
+                <span>Học Bảng Cộng</span>
+            </button>
+
+            <button id="tabSubBtn" onclick="switchMode('sub')" class="btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-white text-slate-600 cursor-pointer">
+                <span class="text-xl sm:text-2xl">➖</span>
+                <span>Học Bảng Trừ</span>
+            </button>
+
+            <button id="tabMixBtn" onclick="switchMode('mix')" class="btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-white text-slate-600 cursor-pointer">
+                <span class="text-xl sm:text-2xl">🏆</span>
+                <span>Ôn Tập Tổng Hợp</span>
+            </button>
+
+            <button id="tabBoardBtn" onclick="switchMode('board')" class="btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-white text-slate-600 cursor-pointer">
+                <span class="text-xl sm:text-2xl">📖</span>
+                <span>Bảng Tra Cứu Nhanh</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- KHU VỰC NỘI DUNG CHÍNH -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 py-3 flex flex-col">
+
+        <!-- ========================================================= -->
+        <!-- CHẾ ĐỘ LUYỆN TẬP: HỌC BẢNG CỘNG / BẢNG TRỪ / TỔNG HỢP    -->
+        <!-- ========================================================= -->
+        <section id="gameSection" class="flex-1 flex flex-col justify-between gap-4 max-w-4xl w-full mx-auto">
+
+            <!-- Bộ chọn từng bảng số cụ thể (1..9) + Thanh tiến độ thông minh -->
+            <div class="bg-white/95 rounded-3xl p-3 sm:p-4 shadow-md border-2 border-indigo-100 flex flex-col gap-3">
+                <!-- Các nút chọn từng bảng (ẩn khi ở chế độ Ôn Tập Tổng Hợp) -->
+                <div id="tableSelectorContainer" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                    <!-- Các nút chọn bảng (Tất cả, Bảng +1..+9 hoặc Bảng -1..-9) được dựng tự động -->
+                </div>
+
+                <!-- Thanh tiến độ & Thông tin ôn tập câu sai -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                        <span id="modeTitleBadge" class="text-xs sm:text-sm font-black bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full whitespace-nowrap">
+                            Học Bảng Cộng
+                        </span>
+                        <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                            <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                        </div>
+                        <span id="progressText" class="text-sm font-black text-indigo-700 whitespace-nowrap">1 / 10</span>
+                    </div>
+
+                    <!-- Huy hiệu nhắc nhở khi đang ôn lại phép tính bé từng làm sai -->
+                    <div id="reviewTag" class="hidden items-center gap-1 bg-rose-100 text-rose-700 px-3 py-1 rounded-full text-xs sm:text-sm font-black">
+                        <span>🔁</span>
+                        <span>Ôn lại cho thật thuộc!</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng hiển thị phép tính cực to rõ nét -->
+            <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-sky-200 flex flex-col items-center justify-center relative">
+                <!-- Phép tính lớn -->
+                <div id="questionDisplay" class="flex items-center justify-center gap-2 sm:gap-5 text-5xl sm:text-7xl md:text-8xl font-black text-slate-800 tracking-wide my-2">
+                    <span id="qLeft" class="text-blue-600">0</span>
+                    <span id="qOp" class="text-rose-500">+</span>
+                    <span id="qRight" class="text-emerald-600">1</span>
+                    <span class="text-slate-400">=</span>
+                    <span id="qAnswerSlot" class="min-w-[88px] sm:min-w-[125px] px-3 py-1 rounded-3xl bg-amber-100 border-4 border-dashed border-amber-400 text-amber-600 text-center">
+                        ?
+                    </span>
+                </div>
+
+                <!-- Lời nhắc trực quan trên màn hình -->
+                <p id="questionHint" class="mt-4 text-base sm:text-xl font-bold text-slate-500 text-center">
+                    Bé hãy chọn số thích hợp điền vào dấu hỏi chấm nhé!
+                </p>
+            </div>
+
+            <!-- 4 Nút đáp án to rõ ràng cho bé bấm chuột hoặc cảm ứng -->
+            <div id="answersGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 pb-2">
+                <!-- 4 nút đáp án sẽ được tạo tự động bằng JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- CHẾ ĐỘ 4: BẢNG TRA CỨU NHANH (BẢNG TREO TƯỜNG ĐẦY ĐỦ)     -->
+        <!-- ========================================================= -->
+        <section id="boardSection" class="hidden flex-1 flex flex-col gap-4">
+            <!-- Thanh hiển thị phép tính lớn khi bé chạm vào ô trên bảng -->
+            <div class="bg-white/95 rounded-3xl p-4 shadow-md border-2 border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl shrink-0">
+                        ✨
+                    </div>
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-slate-500">Bé hãy chạm vào một phép tính bất kỳ bên dưới để phóng to ghi nhớ nhé:</p>
+                        <div id="practiceReadout" class="text-3xl sm:text-4xl md:text-5xl font-black text-blue-700 mt-0.5 tracking-wide">
+                            0 + 1 = 1
+                        </div>
+                    </div>
+                </div>
+                <button onclick="switchMode('mix')" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-black px-5 py-3 rounded-2xl text-base sm:text-lg flex items-center gap-2 shrink-0 cursor-pointer">
+                    <span>🎮</span>
+                    <span>Vào Thử Tài Ngay</span>
+                </button>
+            </div>
+
+            <!-- Khung Bảng Cộng Trừ Trong Phạm Vi 10 chuẩn theo hình ảnh -->
+            <div class="bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100 p-3 sm:p-4 rounded-3xl shadow-xl border-4 border-white">
+                <div class="text-center mb-3">
+                    <span class="inline-block bg-red-600 text-white font-black text-lg sm:text-2xl px-6 py-1.5 rounded-full shadow border-2 border-white tracking-wide">
+                        BẢNG CỘNG TRỪ TRONG PHẠM VI 10
+                    </span>
+                </div>
+
+                <!-- 9 Cột chuẩn xác từ Bảng Cộng 1..9 ở trên và Bảng Trừ 9..1 ở dưới -->
+                <div class="board-scroll overflow-x-auto pb-2">
+                    <div id="wallChartGrid" class="min-w-[1060px] grid grid-cols-9 gap-2.5 items-stretch">
+                        <!-- Các cột sẽ được JavaScript tự động dựng chuẩn xác 100% theo ảnh -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Chân trang gọn nhẹ -->
+    <footer class="text-center py-2 text-xs sm:text-sm font-bold text-slate-600/80">
+        Chương trình tương tác giúp học sinh lớp 1 thuộc nhanh Bảng Cộng Trừ Trong Phạm Vi 10
+    </footer>
+
+    <script>
+        /* =========================================================================
+           1. DỮ LIỆU CHUẨN BẢNG CỘNG TRỪ TRONG PHẠM VI 10 (THEO ĐÚNG ẢNH ĐÍNH KÈM)
+           ========================================================================= */
+        const ADDITION_COLUMNS = [
+            // Cột 1 (+1): 0+1=1 đến 9+1=10
+            { id: 1, label: 'Bảng +1', color: 'bg-[#d9f2f7]', badge: '1', badgeColor: 'bg-pink-500', items: Array.from({length: 10}, (_, i) => ({ a: i, op: '+', b: 1, res: i + 1 })) },
+            // Cột 2 (+2): 0+2=2 đến 8+2=10
+            { id: 2, label: 'Bảng +2', color: 'bg-[#f8d0e0]', badge: '2', badgeColor: 'bg-sky-500', items: Array.from({length: 9}, (_, i) => ({ a: i, op: '+', b: 2, res: i + 2 })) },
+            // Cột 3 (+3): 0+3=3 đến 7+3=10
+            { id: 3, label: 'Bảng +3', color: 'bg-[#d2ea9e]', badge: '3', badgeColor: 'bg-green-500', items: Array.from({length: 8}, (_, i) => ({ a: i, op: '+', b: 3, res: i + 3 })) },
+            // Cột 4 (+4): 0+4=4 đến 6+4=10
+            { id: 4, label: 'Bảng +4', color: 'bg-[#fcf29c]', badge: '4', badgeColor: 'bg-amber-400', items: Array.from({length: 7}, (_, i) => ({ a: i, op: '+', b: 4, res: i + 4 })) },
+            // Cột 5 (+5): 0+5=5 đến 5+5=10
+            { id: 5, label: 'Bảng +5', color: 'bg-[#b5e4ea]', badge: '5', badgeColor: 'bg-teal-500', items: Array.from({length: 6}, (_, i) => ({ a: i, op: '+', b: 5, res: i + 5 })) },
+            // Cột 6 (+6): 0+6=6 đến 4+6=10
+            { id: 6, label: 'Bảng +6', color: 'bg-[#e3c7e3]', badge: '6', badgeColor: 'bg-indigo-500', items: Array.from({length: 5}, (_, i) => ({ a: i, op: '+', b: 6, res: i + 6 })) },
+            // Cột 7 (+7): 0+7=7 đến 3+7=10
+            { id: 7, label: 'Bảng +7', color: 'bg-[#f8d0c8]', badge: '7', badgeColor: 'bg-rose-500', items: Array.from({length: 4}, (_, i) => ({ a: i, op: '+', b: 7, res: i + 7 })) },
+            // Cột 8 (+8): 0+8=8 đến 2+8=10
+            { id: 8, label: 'Bảng +8', color: 'bg-[#fcd12a]', badge: '8', badgeColor: 'bg-purple-500', items: Array.from({length: 3}, (_, i) => ({ a: i, op: '+', b: 8, res: i + 8 })) },
+            // Cột 9 (+9): 0+9=9 đến 1+9=10
+            { id: 9, label: 'Bảng +9', color: 'bg-[#fdf29c]', badge: '9', badgeColor: 'bg-orange-500', items: Array.from({length: 2}, (_, i) => ({ a: i, op: '+', b: 9, res: i + 9 })) }
+        ];
+
+        const SUBTRACTION_COLUMNS = [
+            // Cột 1 (-9): 9-9=0, 10-9=1
+            { id: 9, label: 'Bảng -9', color: 'bg-[#fdf29c]', items: [{ a: 9, op: '-', b: 9, res: 0 }, { a: 10, op: '-', b: 9, res: 1 }] },
+            // Cột 2 (-8): 8-8=0 đến 10-8=2
+            { id: 8, label: 'Bảng -8', color: 'bg-[#fcd12a]', items: Array.from({length: 3}, (_, i) => ({ a: 8 + i, op: '-', b: 8, res: i })) },
+            // Cột 3 (-7): 7-7=0 đến 10-7=3
+            { id: 7, label: 'Bảng -7', color: 'bg-[#f8d0c8]', items: Array.from({length: 4}, (_, i) => ({ a: 7 + i, op: '-', b: 7, res: i })) },
+            // Cột 4 (-6): 6-6=0 đến 10-6=4
+            { id: 6, label: 'Bảng -6', color: 'bg-[#e3c7e3]', items: Array.from({length: 5}, (_, i) => ({ a: 6 + i, op: '-', b: 6, res: i })) },
+            // Cột 5 (-5): 5-5=0 đến 10-5=5
+            { id: 5, label: 'Bảng -5', color: 'bg-[#b5e4ea]', items: Array.from({length: 6}, (_, i) => ({ a: 5 + i, op: '-', b: 5, res: i })) },
+            // Cột 6 (-4): 4-4=0 đến 10-4=6
+            { id: 4, label: 'Bảng -4', color: 'bg-[#fcf29c]', items: Array.from({length: 7}, (_, i) => ({ a: 4 + i, op: '-', b: 4, res: i })) },
+            // Cột 7 (-3): 3-3=0 đến 10-3=7
+            { id: 3, label: 'Bảng -3', color: 'bg-[#d2ea9e]', items: Array.from({length: 8}, (_, i) => ({ a: 3 + i, op: '-', b: 3, res: i })) },
+            // Cột 8 (-2): 2-2=0 đến 10-2=8
+            { id: 2, label: 'Bảng -2', color: 'bg-[#f8d0e0]', items: Array.from({length: 9}, (_, i) => ({ a: 2 + i, op: '-', b: 2, res: i })) },
+            // Cột 9 (-1): 1-1=0 đến 10-1=9
+            { id: 1, label: 'Bảng -1', color: 'bg-[#d9f2f7]', badge10: true, items: Array.from({length: 10}, (_, i) => ({ a: 1 + i, op: '-', b: 1, res: i })) }
+        ];
+
+        const ALL_ADDITIONS = ADDITION_COLUMNS.flatMap(col => col.items);
+        const ALL_SUBTRACTIONS = SUBTRACTION_COLUMNS.flatMap(col => col.items);
+
+        /* =========================================================================
+           2. BỘ TỔNG HỢP ÂM THANH WEB AUDIO API (KHÔNG CÓ BẤT KỲ GIỌNG ĐỌC NÀO)
+           ========================================================================= */
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        /**
+         * Hiệu ứng âm thanh ĐÚNG:
+         * Tiếng chuông "tinh, tinh, tinh" thanh thót, ngân vang kéo dài đúng 3.0 giây
+         */
+        function playCorrectSound3Seconds() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                const bellNotes = [
+                    { time: 0.00, freq: 1318.51, dur: 1.15 }, // E6 - Tinh
+                    { time: 0.42, freq: 1567.98, dur: 1.15 }, // G6 - Tinh
+                    { time: 0.84, freq: 2093.00, dur: 1.40 }, // C7 - Tinh ngân
+                    { time: 1.40, freq: 1567.98, dur: 1.15 }, // G6 - Tinh
+                    { time: 1.80, freq: 1975.53, dur: 1.15 }, // B6 - Tinh
+                    { time: 2.15, freq: 2637.02, dur: 0.85 }  // E7 - Tinh ngân kết thúc đúng 3.0s
+                ];
+
+                bellNotes.forEach(note => {
+                    const start = now + note.time;
+                    const end = Math.min(now + 3.0, start + note.dur);
+
+                    const osc1 = ctx.createOscillator();
+                    const osc2 = ctx.createOscillator();
+                    const gainNode = ctx.createGain();
+
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(note.freq, start);
+
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(note.freq * 2, start);
+
+                    gainNode.gain.setValueAtTime(0.001, start);
+                    gainNode.gain.linearRampToValueAtTime(0.34, start + 0.02);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, end);
+
+                    osc1.connect(gainNode);
+                    osc2.connect(gainNode);
+                    gainNode.connect(ctx.destination);
+
+                    osc1.start(start);
+                    osc2.start(start);
+                    osc1.stop(end);
+                    osc2.stop(end);
+                });
+            } catch (e) {
+                console.warn('AudioContext error:', e);
+            }
+        }
+
+        /**
+         * Hiệu ứng âm thanh SAI:
+         * Tiếng còi "tè, tè, tè" trầm rè, chói tai, dồn dập kéo dài đúng 3.0 giây
+         */
+        function playWrongSound3Seconds() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                // 3 nhịp "TÈ - TÈ - TÈ" dồn dập kéo dài trọn vẹn 3.0 giây
+                const buzzes = [
+                    { start: 0.00, duration: 0.88, f1: 155, f2: 164 },
+                    { start: 1.02, duration: 0.88, f1: 148, f2: 157 },
+                    { start: 2.02, duration: 0.98, f1: 140, f2: 150 }
+                ];
+
+                buzzes.forEach(b => {
+                    const s = now + b.start;
+                    const e = s + b.duration;
+
+                    const oscSaw = ctx.createOscillator();
+                    const oscSquare = ctx.createOscillator();
+                    const filter = ctx.createBiquadFilter();
+                    const gainNode = ctx.createGain();
+
+                    oscSaw.type = 'sawtooth';
+                    oscSaw.frequency.setValueAtTime(b.f1, s);
+                    oscSaw.frequency.linearRampToValueAtTime(b.f1 - 12, e);
+
+                    oscSquare.type = 'square';
+                    oscSquare.frequency.setValueAtTime(b.f2, s);
+                    oscSquare.frequency.linearRampToValueAtTime(b.f2 - 14, e);
+
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(980, s);
+                    filter.Q.setValueAtTime(2.3, s);
+
+                    gainNode.gain.setValueAtTime(0.01, s);
+                    gainNode.gain.linearRampToValueAtTime(0.46, s + 0.03);
+                    gainNode.gain.setValueAtTime(0.44, e - 0.05);
+                    gainNode.gain.linearRampToValueAtTime(0.001, e);
+
+                    oscSaw.connect(filter);
+                    oscSquare.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(ctx.destination);
+
+                    oscSaw.start(s);
+                    oscSquare.start(s);
+                    oscSaw.stop(e);
+                    oscSquare.stop(e);
+                });
+            } catch (e) {
+                console.warn('AudioContext error:', e);
+            }
+        }
+
+        // Âm thanh gõ nhẹ khi chạm vào phép tính ở Bảng Tra Cứu Nhanh
+        function playTapPopSound() {
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.09);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.13);
+            } catch (e) {}
+        }
+
+        // Nhạc nền giai điệu nhẹ nhàng tùy chọn cho bé
+        let bgmInterval = null;
+        let isBgmPlaying = false;
+
+        function toggleBackgroundMusic() {
+            const btn = document.getElementById('bgmToggleBtn');
+            const text = document.getElementById('bgmText');
+            const icon = document.getElementById('bgmIcon');
+
+            if (isBgmPlaying) {
+                isBgmPlaying = false;
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+                btn.classList.remove('bg-emerald-500', 'text-white');
+                btn.classList.add('bg-emerald-400', 'text-emerald-950');
+                text.textContent = 'Nhạc: Tắt';
+                icon.textContent = '🎵';
+            } else {
+                isBgmPlaying = true;
+                btn.classList.remove('bg-emerald-400', 'text-emerald-950');
+                btn.classList.add('bg-emerald-500', 'text-white');
+                text.textContent = 'Nhạc: Bật';
+                icon.textContent = '🎶';
+
+                const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+                let step = 0;
+                const playSoftNote = () => {
+                    if (!isBgmPlaying) return;
+                    const ctx = getAudioContext();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(melody[step % melody.length], ctx.currentTime);
+                    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.045, ctx.currentTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.46);
+                    step++;
+                };
+                playSoftNote();
+                bgmInterval = setInterval(playSoftNote, 520);
+            }
+        }
+
+        /* =========================================================================
+           3. HIỆU ỨNG ĐỒ HỌA HOA HỒNG NHUNG ĐỎ THẪM KHÔNG VIỀN NỞ TUNG CÁNH (3 GIÂY)
+           ========================================================================= */
+        const canvas = document.getElementById('effectCanvas');
+        const ctx2d = canvas.getContext('2d');
+        let roseAnimationId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /**
+         * Vẽ một cánh hoa hồng nhung đỏ thẫm chân thực (hoàn toàn KHÔNG có viền stroke)
+         */
+        function drawVelvetPetal(ctx, w, h, shade = 0) {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-w * 0.65, -h * 0.25, -w * 0.85, -h * 0.85, 0, -h);
+            ctx.bezierCurveTo(w * 0.85, -h * 0.85, w * 0.65, -h * 0.25, 0, 0);
+            ctx.closePath();
+
+            const grad = ctx.createRadialGradient(0, -h * 0.15, h * 0.05, 0, -h * 0.55, h * 0.9);
+            if (shade === 0) {
+                grad.addColorStop(0, '#450a0a');
+                grad.addColorStop(0.45, '#991b1b');
+                grad.addColorStop(0.85, '#dc2626');
+                grad.addColorStop(1, '#ef4444');
+            } else {
+                grad.addColorStop(0, '#3b0707');
+                grad.addColorStop(0.5, '#7f1d1d');
+                grad.addColorStop(0.9, '#b91c1c');
+                grad.addColorStop(1, '#dc2626');
+            }
+
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+
+        /**
+         * Vẽ lá hoa hồng xanh tự nhiên không viền
+         */
+        function drawRoseLeaf(ctx, len, wid) {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(wid, -len * 0.45, 0, -len);
+            ctx.quadraticCurveTo(-wid, -len * 0.45, 0, 0);
+            ctx.closePath();
+
+            const leafGrad = ctx.createLinearGradient(0, 0, 0, -len);
+            leafGrad.addColorStop(0, '#14532d');
+            leafGrad.addColorStop(0.6, '#15803d');
+            leafGrad.addColorStop(1, '#22c55e');
+            ctx.fillStyle = leafGrad;
+            ctx.fill();
+        }
+
+        /**
+         * Bông hoa hồng nhung bay từ dưới lên giữa màn hình, nở bung và tung cánh hoa suốt 3 giây
+         */
+        function triggerVelvetRoseCelebration() {
+            if (roseAnimationId) {
+                cancelAnimationFrame(roseAnimationId);
+            }
+
+            const startTime = performance.now();
+            const totalDuration = 3000;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height * 0.46;
+            const startY = canvas.height + 120;
+
+            const flyingPetals = Array.from({ length: 44 }, (_, idx) => {
+                const angle = (Math.PI * 2 * idx) / 44 + (Math.random() - 0.5) * 0.4;
+                const speed = 220 + Math.random() * 450;
+                return {
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 190,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 8,
+                    w: 24 + Math.random() * 22,
+                    h: 34 + Math.random() * 28,
+                    shade: idx % 2,
+                    swayFreq: 2 + Math.random() * 3,
+                    swayAmp: 20 + Math.random() * 35
+                };
+            });
+
+            function renderFrame(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / totalDuration, 1);
+
+                ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+
+                const flyUpT = Math.min(progress / 0.25, 1);
+                const easeOutBack = 1 - Math.pow(1 - flyUpT, 3);
+                const roseX = centerX;
+                const roseY = startY + (centerY - startY) * easeOutBack;
+
+                const bloomT = Math.max(0, (progress - 0.20) / 0.80);
+                const roseScale = 0.88 + Math.sin(Math.min(progress * 2, 1) * Math.PI * 0.5) * 0.58;
+                const roseAlpha = progress > 0.85 ? (1 - (progress - 0.85) / 0.15) : 1;
+
+                if (bloomT > 0) {
+                    const dt = bloomT * 2.4;
+                    flyingPetals.forEach(p => {
+                        const px = centerX + p.vx * dt + Math.sin(dt * p.swayFreq) * p.swayAmp;
+                        const py = centerY + p.vy * dt + 0.5 * 240 * dt * dt;
+                        const pRot = p.rot + p.vRot * dt;
+                        const pAlpha = bloomT > 0.78 ? Math.max(0, 1 - (bloomT - 0.78) / 0.22) : 1;
+
+                        ctx2d.save();
+                        ctx2d.globalAlpha = pAlpha;
+                        ctx2d.translate(px, py);
+                        ctx2d.rotate(pRot);
+                        ctx2d.shadowColor = 'rgba(69, 10, 10, 0.35)';
+                        ctx2d.shadowBlur = 10;
+                        ctx2d.shadowOffsetY = 4;
+                        drawVelvetPetal(ctx2d, p.w, p.h, p.shade);
+                        ctx2d.restore();
+                    });
+                }
+
+                ctx2d.save();
+                ctx2d.globalAlpha = roseAlpha;
+                ctx2d.translate(roseX, roseY);
+                ctx2d.rotate(progress * 0.65);
+                ctx2d.scale(roseScale, roseScale);
+
+                ctx2d.shadowColor = 'rgba(69, 10, 10, 0.45)';
+                ctx2d.shadowBlur = 24;
+                ctx2d.shadowOffsetY = 10;
+
+                const leafAngles = [-2.3, -0.8, 0.8, 2.3];
+                leafAngles.forEach(la => {
+                    ctx2d.save();
+                    ctx2d.rotate(la);
+                    drawRoseLeaf(ctx2d, 95 + bloomT * 25, 42);
+                    ctx2d.restore();
+                });
+
+                const layers = [
+                    { count: 9, w: 68, h: 92, spread: 18 + bloomT * 52, shade: 1 },
+                    { count: 8, w: 56, h: 78, spread: 12 + bloomT * 38, shade: 0 },
+                    { count: 6, w: 44, h: 62, spread: 6 + bloomT * 24, shade: 1 },
+                    { count: 5, w: 32, h: 46, spread: 2 + bloomT * 12, shade: 0 }
+                ];
+
+                layers.forEach((layer, lIdx) => {
+                    for (let i = 0; i < layer.count; i++) {
+                        const a = (Math.PI * 2 * i) / layer.count + lIdx * 0.45 + bloomT * 0.3;
+                        ctx2d.save();
+                        ctx2d.rotate(a);
+                        ctx2d.translate(0, -layer.spread);
+                        drawVelvetPetal(ctx2d, layer.w, layer.h, layer.shade);
+                        ctx2d.restore();
+                    }
+                });
+
+                const coreGrad = ctx2d.createRadialGradient(0, 0, 2, 0, 0, 22);
+                coreGrad.addColorStop(0, '#2a0404');
+                coreGrad.addColorStop(0.6, '#7f1d1d');
+                coreGrad.addColorStop(1, '#b91c1c');
+                ctx2d.beginPath();
+                ctx2d.arc(0, 0, 20 + bloomT * 6, 0, Math.PI * 2);
+                ctx2d.fillStyle = coreGrad;
+                ctx2d.fill();
+
+                ctx2d.restore();
+
+                if (progress < 1) {
+                    roseAnimationId = requestAnimationFrame(renderFrame);
+                } else {
+                    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+                    roseAnimationId = null;
+                }
+            }
+
+            roseAnimationId = requestAnimationFrame(renderFrame);
+        }
+
+        /* =========================================================================
+           4. XÂY DỰNG BẢNG TRA CỨU NHANH (9 CỘT CHUẨN THEO HÌNH ẢNH)
+           ========================================================================= */
+        function buildWallChart() {
+            const grid = document.getElementById('wallChartGrid');
+            grid.innerHTML = '';
+
+            for (let colIdx = 0; colIdx < 9; colIdx++) {
+                const addCol = ADDITION_COLUMNS[colIdx];
+                const subCol = SUBTRACTION_COLUMNS[colIdx];
+
+                const colWrapper = document.createElement('div');
+                colWrapper.className = 'flex flex-col justify-between gap-3';
+
+                // Khối Bảng Cộng phía trên
+                const addCard = document.createElement('div');
+                addCard.className = `${addCol.color} rounded-2xl p-2 shadow-md flex flex-col gap-1`;
+
+                addCol.items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-center font-black text-slate-800 text-base xl:text-lg py-1 px-1.5 rounded-xl hover:bg-white/80 hover:scale-105 active:scale-95 transition cursor-pointer';
+                    btn.textContent = `${item.a} + ${item.b} = ${item.res}`;
+                    btn.onclick = () => handleBoardItemClick(item, btn);
+                    addCard.appendChild(btn);
+                });
+
+                // Huy hiệu số ở khoảng giữa
+                const middleBadge = document.createElement('div');
+                middleBadge.className = 'flex items-center justify-center my-0.5';
+                if (subCol.badge10) {
+                    middleBadge.innerHTML = `
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-9 h-9 rounded-full ${addCol.badgeColor} text-white font-black text-xl flex items-center justify-center shadow border-2 border-white">${addCol.badge}</span>
+                            <span class="px-2.5 h-9 rounded-full bg-purple-600 text-white font-black text-xl flex items-center justify-center shadow border-2 border-white">10</span>
+                        </div>
+                    `;
+                } else {
+                    middleBadge.innerHTML = `
+                        <span class="w-10 h-10 rounded-full ${addCol.badgeColor} text-white font-black text-2xl flex items-center justify-center shadow border-2 border-white">${addCol.badge}</span>
+                    `;
+                }
+
+                // Khối Bảng Trừ phía dưới
+                const subCard = document.createElement('div');
+                subCard.className = `${subCol.color} rounded-2xl p-2 shadow-md flex flex-col gap-1`;
+
+                subCol.items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-center font-black text-slate-800 text-base xl:text-lg py-1 px-1.5 rounded-xl hover:bg-white/80 hover:scale-105 active:scale-95 transition cursor-pointer';
+                    btn.textContent = `${item.a} - ${item.b} = ${item.res}`;
+                    btn.onclick = () => handleBoardItemClick(item, btn);
+                    subCard.appendChild(btn);
+                });
+
+                colWrapper.appendChild(addCard);
+                colWrapper.appendChild(middleBadge);
+                colWrapper.appendChild(subCard);
+                grid.appendChild(colWrapper);
+            }
+        }
+
+        function handleBoardItemClick(item, btnElement) {
+            playTapPopSound();
+            document.getElementById('practiceReadout').textContent = `${item.a} ${item.op} ${item.b} = ${item.res}`;
+
+            document.querySelectorAll('#wallChartGrid button').forEach(b => {
+                b.classList.remove('bg-amber-300', 'ring-2', 'ring-amber-500');
+            });
+            if (btnElement) {
+                btnElement.classList.add('bg-amber-300', 'ring-2', 'ring-amber-500');
+            }
+        }
+
+        /* =========================================================================
+           5. LOGIC HỌC TẬP & TRÒ CHƠI TƯƠNG TÁC (CÓ TỰ ĐỘNG ÔN LẠI CÂU SAI)
+           ========================================================================= */
+        let currentMode = 'add'; // 'add' | 'sub' | 'mix' | 'board'
+        let selectedTableNum = 'all'; // 'all' hoặc số từ 1 đến 9
+        let currentQuestion = null;
+        let isAnsweringLocked = false;
+        let starScore = 0;
+        let streakScore = 0;
+        let stepInRound = 1;
+        let totalInRound = 10;
+        let questionPool = [];
+        let retryQueue = []; // Hàng đợi chứa các câu bé làm sai để tự động ôn lại cho thuộc kỹ
+
+        function switchMode(mode) {
+            currentMode = mode;
+            selectedTableNum = 'all';
+            retryQueue = [];
+            stepInRound = 1;
+
+            const gameSec = document.getElementById('gameSection');
+            const boardSec = document.getElementById('boardSection');
+
+            const tabs = {
+                add: document.getElementById('tabAddBtn'),
+                sub: document.getElementById('tabSubBtn'),
+                mix: document.getElementById('tabMixBtn'),
+                board: document.getElementById('tabBoardBtn')
+            };
+
+            Object.keys(tabs).forEach(k => {
+                if (k === mode) {
+                    tabs[k].className = 'btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-gradient-to-b from-amber-300 to-amber-400 text-amber-950 ring-4 ring-white cursor-pointer';
+                } else {
+                    tabs[k].className = 'btn-3d py-3.5 px-3 rounded-3xl text-base sm:text-xl font-black flex items-center justify-center gap-2 bg-white text-slate-600 cursor-pointer';
+                }
+            });
+
+            if (mode === 'board') {
+                gameSec.classList.add('hidden');
+                boardSec.classList.remove('hidden');
+                return;
+            }
+
+            boardSec.classList.add('hidden');
+            gameSec.classList.remove('hidden');
+
+            const titleMap = {
+                add: '➕ Học Bảng Cộng',
+                sub: '➖ Học Bảng Trừ',
+                mix: '🏆 Ôn Tập Tổng Hợp'
+            };
+            document.getElementById('modeTitleBadge').textContent = titleMap[mode];
+
+            renderTableSelector();
+            refillQuestionPool();
+            nextQuestion();
+        }
+
+        function renderTableSelector() {
+            const container = document.getElementById('tableSelectorContainer');
+            container.innerHTML = '';
+
+            if (currentMode === 'mix') {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+
+            // Nút "Tất cả"
+            const allBtn = document.createElement('button');
+            allBtn.className = selectedTableNum === 'all'
+                ? 'btn-3d px-3.5 py-1.5 rounded-2xl font-black text-sm sm:text-base bg-indigo-600 text-white cursor-pointer'
+                : 'btn-3d px-3.5 py-1.5 rounded-2xl font-black text-sm sm:text-base bg-slate-100 text-slate-700 cursor-pointer';
+            allBtn.textContent = currentMode === 'add' ? 'Tất cả Bảng Cộng' : 'Tất cả Bảng Trừ';
+            allBtn.onclick = () => selectSpecificTable('all');
+            container.appendChild(allBtn);
+
+            // Các nút từng bảng từ 1 đến 9
+            for (let n = 1; n <= 9; n++) {
+                const btn = document.createElement('button');
+                const isSelected = selectedTableNum === n;
+                btn.className = isSelected
+                    ? 'btn-3d px-3 py-1.5 rounded-2xl font-black text-sm sm:text-base bg-indigo-600 text-white cursor-pointer'
+                    : 'btn-3d px-3 py-1.5 rounded-2xl font-black text-sm sm:text-base bg-slate-100 text-slate-700 cursor-pointer';
+                btn.textContent = currentMode === 'add' ? `+${n}` : `-${n}`;
+                btn.onclick = () => selectSpecificTable(n);
+                container.appendChild(btn);
+            }
+        }
+
+        function selectSpecificTable(tableVal) {
+            selectedTableNum = tableVal;
+            retryQueue = [];
+            stepInRound = 1;
+            renderTableSelector();
+            refillQuestionPool();
+            nextQuestion();
+        }
+
+        function refillQuestionPool() {
+            let source = [];
+            if (currentMode === 'add') {
+                if (selectedTableNum === 'all') {
+                    source = [...ALL_ADDITIONS];
+                } else {
+                    const col = ADDITION_COLUMNS.find(c => c.id === selectedTableNum);
+                    source = col ? [...col.items] : [...ALL_ADDITIONS];
+                }
+            } else if (currentMode === 'sub') {
+                if (selectedTableNum === 'all') {
+                    source = [...ALL_SUBTRACTIONS];
+                } else {
+                    const col = SUBTRACTION_COLUMNS.find(c => c.id === selectedTableNum);
+                    source = col ? [...col.items] : [...ALL_SUBTRACTIONS];
+                }
+            } else {
+                source = [...ALL_ADDITIONS, ...ALL_SUBTRACTIONS];
+            }
+
+            totalInRound = Math.min(source.length, 10);
+
+            // Xáo trộn Fisher-Yates
+            for (let i = source.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [source[i], source[j]] = [source[j], source[i]];
+            }
+            questionPool = source;
+        }
+
+        function generateOptions(correctRes) {
+            const set = new Set([correctRes]);
+            const candidates = [correctRes - 1, correctRes + 1, correctRes - 2, correctRes + 2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                .filter(n => n >= 0 && n <= 10 && n !== correctRes);
+
+            for (let i = candidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+            }
+
+            for (const c of candidates) {
+                if (set.size >= 4) break;
+                set.add(c);
+            }
+
+            const arr = Array.from(set);
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function nextQuestion() {
+            isAnsweringLocked = false;
+            const reviewTag = document.getElementById('reviewTag');
+
+            // Ưu tiên lấy câu bé từng làm sai ra để ôn lại cho thật thuộc
+            if (retryQueue.length > 0 && Math.random() < 0.65) {
+                currentQuestion = retryQueue.shift();
+                reviewTag.classList.remove('hidden');
+                reviewTag.classList.add('flex');
+            } else {
+                if (questionPool.length === 0) {
+                    refillQuestionPool();
+                }
+                currentQuestion = questionPool.pop();
+                reviewTag.classList.add('hidden');
+                reviewTag.classList.remove('flex');
+            }
+
+            // Hiển thị phép tính lên màn hình
+            document.getElementById('qLeft').textContent = currentQuestion.a;
+            document.getElementById('qOp').textContent = currentQuestion.op;
+            document.getElementById('qOp').className = currentQuestion.op === '+' ? 'text-rose-500' : 'text-purple-600';
+            document.getElementById('qRight').textContent = currentQuestion.b;
+
+            const slot = document.getElementById('qAnswerSlot');
+            slot.textContent = '?';
+            slot.className = 'min-w-[88px] sm:min-w-[125px] px-3 py-1 rounded-3xl bg-amber-100 border-4 border-dashed border-amber-400 text-amber-600 text-center';
+
+            document.getElementById('questionHint').textContent = 'Bé hãy chọn số thích hợp điền vào dấu hỏi chấm nhé!';
+            document.getElementById('questionHint').className = 'mt-4 text-base sm:text-xl font-bold text-slate-500 text-center';
+
+            // Cập nhật thanh tiến độ
+            document.getElementById('progressText').textContent = `${stepInRound} / ${totalInRound}`;
+            document.getElementById('progressBar').style.width = `${(stepInRound / totalInRound) * 100}%`;
+
+            // Dựng 4 nút đáp án lớn
+            const options = generateOptions(currentQuestion.res);
+            const colors = [
+                'from-sky-400 to-blue-500 text-white',
+                'from-emerald-400 to-teal-500 text-white',
+                'from-amber-400 to-orange-500 text-white',
+                'from-pink-400 to-rose-500 text-white'
+            ];
+
+            const grid = document.getElementById('answersGrid');
+            grid.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-3d py-5 sm:py-7 rounded-3xl bg-gradient-to-b ${colors[idx]} text-4xl sm:text-6xl font-black shadow-lg cursor-pointer`;
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(chosenValue, btnElement) {
+            if (isAnsweringLocked || !currentQuestion) return;
+
+            if (chosenValue === currentQuestion.res) {
+                // =================== TRẢ LỜI ĐÚNG ===================
+                isAnsweringLocked = true;
+                starScore += 1;
+                streakScore += 1;
+                document.getElementById('starCount').textContent = starScore;
+                document.getElementById('streakCount').textContent = streakScore;
+
+                const slot = document.getElementById('qAnswerSlot');
+                slot.textContent = currentQuestion.res;
+                slot.className = 'min-w-[88px] sm:min-w-[125px] px-3 py-1 rounded-3xl bg-emerald-100 border-4 border-emerald-500 text-emerald-700 text-center';
+
+                document.getElementById('questionHint').textContent = `🎉 Tuyệt vời! ${currentQuestion.a} ${currentQuestion.op} ${currentQuestion.b} = ${currentQuestion.res}`;
+                document.getElementById('questionHint').className = 'mt-4 text-lg sm:text-2xl font-black text-emerald-600 text-center';
+
+                // 1. Tiếng chuông "tinh, tinh, tinh" ngân vang đúng 3 giây
+                playCorrectSound3Seconds();
+
+                // 2. Bông hoa hồng nhung đỏ thẫm không viền bay lên nở tung cánh suốt 3 giây
+                triggerVelvetRoseCelebration();
+
+                // Sau trọn vẹn 3.15 giây chuyển sang câu tiếp theo
+                setTimeout(() => {
+                    stepInRound++;
+                    if (stepInRound > totalInRound) {
+                        stepInRound = 1;
+                    }
+                    nextQuestion();
+                }, 3150);
+
+            } else {
+                // =================== TRẢ LỜI SAI ===================
+                isAnsweringLocked = true;
+                streakScore = 0;
+                document.getElementById('streakCount').textContent = streakScore;
+
+                // Lưu phép tính này vào hàng đợi để bé sẽ gặp lại và học thuộc thật kỹ
+                const alreadyQueued = retryQueue.some(q => q.a === currentQuestion.a && q.op === currentQuestion.op && q.b === currentQuestion.b);
+                if (!alreadyQueued) {
+                    retryQueue.push({ ...currentQuestion });
+                }
+
+                btnElement.classList.add('opacity-45', 'scale-95');
+                btnElement.disabled = true;
+
+                document.getElementById('questionHint').textContent = '😢 Chưa đúng rồi! Bé suy nghĩ và chọn lại đáp án khác nhé!';
+                document.getElementById('questionHint').className = 'mt-4 text-lg sm:text-2xl font-black text-rose-600 text-center';
+
+                // 1. Tiếng còi "tè, tè, tè" kéo dài đúng 3 giây và chói tai
+                playWrongSound3Seconds();
+
+                // 2. Hiển thị khuôn mặt mếu khóc trong suốt 3 giây
+                const sadOverlay = document.getElementById('sadOverlay');
+                sadOverlay.classList.remove('hidden');
+                sadOverlay.classList.add('flex');
+
+                // Tắt mặt mếu khóc đúng sau 3.0 giây để bé chọn lại câu này
+                setTimeout(() => {
+                    sadOverlay.classList.add('hidden');
+                    sadOverlay.classList.remove('flex');
+                    isAnsweringLocked = false;
+                }, 3000);
+            }
+        }
+
+        // Khởi tạo bảng cộng trừ & chế độ học mặc định ngay khi mở trang
+        window.addEventListener('DOMContentLoaded', () => {
+            buildWallChart();
+            switchMode('add');
+        });
+    </script>
+</body>
+</html>
